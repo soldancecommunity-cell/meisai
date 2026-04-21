@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SoL Dance Community - ギャラ計算システム</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;500;600&family=Noto+Sans+JP:wght@300;400;500;600;700&family=Noto+Serif+JP:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #C9A96E;
+      --gold-light: #D4BA8A;
+      --gold-pale: rgba(201,169,110,0.12);
+      --charcoal: #1E1E1E;
+      --surface: #262626;
+      --text: #E8E0D4;
+      --text-dim: #9A9088;
+      --text-bright: #F5F0E8;
+      --danger: #C27070;
+      --success: #7AAC7B;
+      --radius: 12px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{
+      font-family:'Noto Sans JP',sans-serif;
+      background:var(--charcoal);color:var(--text);
+      min-height:100vh;font-weight:300;line-height:1.7;
+    }
+
+    .header{
+      text-align:center;padding:40px 24px 28px;
+      border-bottom:1px solid rgba(201,169,110,0.15);
+      background:linear-gradient(180deg,rgba(201,169,110,0.06) 0%,transparent 100%);
+    }
+    .header h1{
+      font-family:'Cormorant Garamond',serif;
+      font-weight:300;font-size:1.9rem;
+      color:var(--gold);letter-spacing:0.15em;margin-bottom:2px;
+    }
+    .header p{font-size:0.75rem;color:var(--text-dim);letter-spacing:0.1em;}
+    .container{max-width:860px;margin:0 auto;padding:20px 16px 80px;}
+
+    .section{
+      background:var(--surface);
+      border:1px solid rgba(201,169,110,0.1);
+      border-radius:var(--radius);padding:24px 20px;margin-bottom:16px;
+    }
+    .section-title{
+      font-size:0.7rem;font-weight:500;color:var(--gold);
+      letter-spacing:0.15em;text-transform:uppercase;
+      margin-bottom:14px;display:flex;align-items:center;gap:8px;
+    }
+    .section-title::before{
+      content:'';width:3px;height:14px;background:var(--gold);border-radius:2px;
+    }
+
+    .config-row{display:grid;grid-template-columns:1fr;gap:12px;}
+    @media(min-width:600px){.config-row{grid-template-columns:1fr 1fr;}}
+    .config-row.full{grid-template-columns:1fr!important;}
+    .field label{
+      display:block;font-size:0.72rem;color:var(--text-dim);
+      margin-bottom:4px;letter-spacing:0.03em;
+    }
+    .field input,.field select{
+      width:100%;padding:9px 12px;
+      background:var(--charcoal);border:1px solid rgba(201,169,110,0.2);
+      border-radius:8px;color:var(--text-bright);
+      font-size:0.88rem;font-family:'Noto Sans JP',sans-serif;
+      transition:border-color 0.2s;
+    }
+    .field input:focus,.field select:focus{outline:none;border-color:var(--gold);}
+    .field input::placeholder{color:var(--text-dim);opacity:0.5;}
+
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      padding:11px 24px;border:none;border-radius:8px;
+      font-family:'Noto Sans JP',sans-serif;font-size:0.82rem;
+      font-weight:500;cursor:pointer;transition:all 0.25s;letter-spacing:0.03em;
+    }
+    .btn-primary{background:var(--gold);color:var(--charcoal);}
+    .btn-primary:hover{background:var(--gold-light);transform:translateY(-1px);}
+    .btn-primary:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+    .btn-secondary{
+      background:transparent;color:var(--gold);
+      border:1px solid rgba(201,169,110,0.3);
+    }
+    .btn-secondary:hover{border-color:var(--gold);background:var(--gold-pale);}
+    .btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+
+    .data-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:0.8rem;}
+    .data-table th{
+      text-align:left;padding:8px 10px;font-weight:500;font-size:0.68rem;
+      color:var(--text-dim);letter-spacing:0.06em;text-transform:uppercase;
+      border-bottom:1px solid rgba(201,169,110,0.15);
+    }
+    .data-table td{
+      padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--text);
+    }
+    .data-table tr:hover td{background:rgba(201,169,110,0.04);}
+    .badge{
+      display:inline-block;padding:2px 10px;border-radius:20px;
+      font-size:0.68rem;font-weight:500;
+    }
+    .badge-under10{background:rgba(122,172,123,0.15);color:var(--success);}
+    .badge-over11{background:rgba(201,169,110,0.15);color:var(--gold);}
+
+    .summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px;}
+    @media(min-width:600px){.summary-grid{grid-template-columns:repeat(4,1fr);}}
+    .summary-card{
+      background:var(--charcoal);border:1px solid rgba(201,169,110,0.1);
+      border-radius:10px;padding:14px;text-align:center;
+    }
+    .summary-card .value{
+      font-family:'Cormorant Garamond',serif;
+      font-size:1.8rem;font-weight:500;color:var(--gold);line-height:1.2;
+    }
+    .summary-card .label{font-size:0.66rem;color:var(--text-dim);margin-top:2px;}
+
+    .calc-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:10px;}
+    @media(min-width:600px){.calc-grid{grid-template-columns:1fr 1fr;}}
+    .calc-card{
+      background:var(--charcoal);border:1px solid rgba(201,169,110,0.12);
+      border-radius:10px;padding:18px;
+    }
+    .calc-card h4{font-size:0.73rem;color:var(--text-dim);margin-bottom:10px;font-weight:400;}
+    .calc-result{margin-top:12px;padding-top:12px;border-top:1px solid rgba(201,169,110,0.1);}
+    .calc-result .amount{
+      font-family:'Cormorant Garamond',serif;font-size:1.5rem;color:var(--gold);font-weight:500;
+    }
+
+    .total-bar{
+      background:linear-gradient(135deg,rgba(201,169,110,0.12) 0%,rgba(201,169,110,0.05) 100%);
+      border:1px solid rgba(201,169,110,0.25);border-radius:10px;
+      padding:20px;margin-top:16px;
+      display:flex;justify-content:space-between;align-items:center;
+    }
+    .total-bar .total-label{font-size:0.82rem;}
+    .total-bar .total-amount{
+      font-family:'Cormorant Garamond',serif;
+      font-size:2.2rem;color:var(--gold);font-weight:600;
+    }
+
+    .status{padding:12px 16px;border-radius:8px;font-size:0.8rem;margin-top:10px;}
+    .status-error{background:rgba(194,112,112,0.1);color:var(--danger);border:1px solid rgba(194,112,112,0.15);}
+    .status-success{background:rgba(122,172,123,0.1);color:var(--success);border:1px solid rgba(122,172,123,0.15);}
+
+    .spinner{
+      display:inline-block;width:16px;height:16px;
+      border:2px solid rgba(201,169,110,0.2);border-top-color:var(--gold);
+      border-radius:50%;animation:spin 0.7s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .hidden{display:none!important;}
+    .saved-indicator{
+      font-size:0.7rem;color:var(--success);opacity:0;
+      transition:opacity 0.3s;margin-left:8px;
+    }
+    .saved-indicator.show{opacity:1;}
+    .edit-note{font-size:0.7rem;color:var(--text-dim);margin-bottom:12px;}
+
+    @media(max-width:480px){
+      .header h1{font-size:1.4rem;}
+      .section{padding:18px 14px;}
+      .total-bar{flex-direction:column;gap:6px;text-align:center;}
+    }
+
+    /* ===== PDF明細テンプレート（非表示） ===== */
+    #pdfTemplate{position:absolute;left:-9999px;top:0;}
+    .meisai{
+      width:700px;padding:48px 50px;
+      font-family:'Noto Sans JP',sans-serif;
+      color:#1a1a1a;background:#fff;line-height:1.8;font-size:13px;
+    }
+    .meisai-header{
+      text-align:center;margin-bottom:28px;
+      border-bottom:2px solid #1a1a1a;padding-bottom:14px;
+    }
+    .meisai-header h2{
+      font-family:'Noto Serif JP',serif;
+      font-size:22px;font-weight:600;letter-spacing:0.25em;margin-bottom:4px;
+    }
+    .meisai-header .period{font-size:13px;color:#555;}
+    .meisai-addressee{
+      margin-bottom:22px;display:flex;
+      justify-content:space-between;align-items:flex-start;
+    }
+    .meisai-addressee .name-block{padding-top:8px;}
+    .meisai-addressee .name{
+      font-size:20px;font-weight:600;
+      border-bottom:1px solid #1a1a1a;padding-bottom:2px;
+    }
+    .meisai-addressee .suffix{font-size:14px;margin-left:8px;font-weight:400;}
+    .meisai-addressee .company-block{text-align:right;font-size:12px;color:#444;line-height:1.6;}
+    .meisai-seal{
+      display:inline-block;border:2px solid #c44;border-radius:50%;
+      width:48px;height:48px;line-height:48px;text-align:center;
+      font-size:9px;color:#c44;font-weight:600;margin-left:10px;
+      font-family:'Noto Serif JP',serif;vertical-align:middle;
+    }
+    .meisai table{width:100%;border-collapse:collapse;margin-bottom:16px;}
+    .meisai th,.meisai td{border:1px solid #bbb;padding:7px 12px;font-size:13px;text-align:left;}
+    .meisai th{background:#f4f2ee;font-weight:500;font-size:12px;color:#444;width:150px;}
+    .meisai td.amount{text-align:right;font-weight:500;}
+    .meisai .breakdown{font-size:11px;color:#666;margin-top:2px;line-height:1.5;}
+    .meisai-section-label th{
+      background:#eae6dd!important;text-align:center!important;
+      font-size:13px!important;font-weight:600!important;width:auto!important;
+    }
+    .meisai-deduction-label th{
+      background:#f0e8e8!important;text-align:center!important;
+      font-size:13px!important;font-weight:600!important;width:auto!important;
+    }
+    .meisai-total-row th,.meisai-total-row td{
+      background:#1a1a1a!important;color:#fff!important;
+      font-size:16px!important;font-weight:600!important;
+      border-color:#1a1a1a!important;
+    }
+    .meisai-lesson-table th{background:#f8f6f2;font-size:11px;}
+    .meisai-lesson-table td{font-size:11px;padding:4px 10px;}
+    .meisai-footer{
+      margin-top:24px;font-size:10px;color:#999;
+      text-align:center;border-top:1px solid #ddd;padding-top:10px;
+    }
+
+    /* Preview Modal */
+    .modal-overlay{
+      display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);
+      z-index:1000;overflow-y:auto;padding:20px;
+    }
+    .modal-inner{max-width:750px;margin:20px auto;}
+    .modal-close{
+      text-align:right;margin-bottom:8px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>SoL Dance Community</h1>
+  <p>GALA CALCULATION SYSTEM</p>
+</div>
+
+<div class="container">
+
+  <!-- ① 設定 -->
+  <div class="section">
+    <div class="section-title">設定 <span class="saved-indicator" id="savedIndicator">✓ 保存済み</span></div>
+    <div class="config-row full">
+      <div class="field">
+        <label>GAS Web App URL</label>
+        <input type="url" id="gasUrl" placeholder="https://script.google.com/macros/s/xxxxx/exec">
+      </div>
+    </div>
+    <div class="config-row" style="margin-top:12px;">
+      <div class="field">
+        <label>ADMIN TOKEN</label>
+        <input type="password" id="adminToken" placeholder="Script PropertiesのADMIN_TOKEN">
+      </div>
+      <div class="field">
+        <label>対象月</label>
+        <input type="month" id="targetMonth">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="fetchBtn" onclick="fetchData()">データ取得</button>
+    </div>
+    <div id="fetchStatus"></div>
+  </div>
+
+  <!-- ② 講師選択 -->
+  <div class="section hidden" id="instructorSection">
+    <div class="section-title">講師選択</div>
+    <div class="config-row">
+      <div class="field">
+        <label>講師</label>
+        <select id="instructorSelect" onchange="onInstructorChange()">
+          <option value="">選択してください</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ レッスン集計 -->
+  <div class="section hidden" id="summarySection">
+    <div class="section-title">レッスン集計</div>
+    <div class="summary-grid" id="summaryCards"></div>
+    <div style="margin-top:20px;">
+      <div class="section-title" style="margin-bottom:6px;">レッスン詳細</div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" id="lessonTable">
+          <thead><tr><th>日付</th><th>クラス</th><th>受講者数</th><th>時間</th><th>区分</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ ギャラ計算 -->
+  <div class="section hidden" id="calcSection">
+    <div class="section-title">ギャラ計算</div>
+    <div class="calc-grid">
+      <div class="calc-card">
+        <h4>10人以下のレッスン（<span id="under10Count">0</span>回）</h4>
+        <div class="field">
+          <label>1レッスンあたりの単価（円）</label>
+          <input type="number" id="priceUnder10" placeholder="例: 5000" oninput="calculate()">
+        </div>
+        <div class="calc-result">
+          <div style="font-size:0.7rem;color:var(--text-dim);">小計</div>
+          <div class="amount" id="subtotalUnder10">¥0</div>
+        </div>
+      </div>
+      <div class="calc-card">
+        <h4>11人以上のレッスン（<span id="over11Count">0</span>回）</h4>
+        <div class="field">
+          <label>1レッスンあたりの単価（円）</label>
+          <input type="number" id="priceOver11" placeholder="例: 8000" oninput="calculate()">
+        </div>
+        <div class="calc-result">
+          <div style="font-size:0.7rem;color:var(--text-dim);">小計</div>
+          <div class="amount" id="subtotalOver11">¥0</div>
+        </div>
+      </div>
+    </div>
+    <div class="total-bar">
+      <div class="total-label">支給額合計</div>
+      <div class="total-amount" id="totalAmount">¥0</div>
+    </div>
+  </div>
+
+  <!-- ⑤ 明細編集 & PDF -->
+  <div class="section hidden" id="statementSection">
+    <div class="section-title">明細書 編集・ダウンロード</div>
+    <p class="edit-note">※ 自動入力された内容を修正できます。修正後にPDFをダウンロードしてください。</p>
+    <div class="config-row">
+      <div class="field">
+        <label>宛名（講師名）</label>
+        <input type="text" id="stmtName" placeholder="講師名">
+      </div>
+      <div class="field">
+        <label>敬称</label>
+        <input type="text" id="stmtSuffix" value="殿" placeholder="殿 / 様">
+      </div>
+    </div>
+    <div class="config-row" style="margin-top:10px;">
+      <div class="field">
+        <label>交通費（円）</label>
+        <input type="number" id="stmtTransport" value="0" oninput="updateGrandTotal()">
+      </div>
+      <div class="field">
+        <label>控除額（円）</label>
+        <input type="number" id="stmtDeduction" value="0" oninput="updateGrandTotal()">
+      </div>
+    </div>
+    <div class="config-row" style="margin-top:10px;">
+      <div class="field">
+        <label>控除名目</label>
+        <input type="text" id="stmtDeductionLabel" value="" placeholder="例: 所得税 / 社会保険料">
+      </div>
+      <div class="field">
+        <label>備考</label>
+        <input type="text" id="stmtNote" value="" placeholder="任意">
+      </div>
+    </div>
+    <div class="total-bar" style="margin-top:14px;">
+      <div class="total-label">差引支給額</div>
+      <div class="total-amount" id="stmtGrandTotal">¥0</div>
+    </div>
+    <div class="btn-row" style="margin-top:18px;">
+      <button class="btn btn-primary" id="pdfBtn" onclick="generatePDF()">📄 明細PDFダウンロード</button>
+      <button class="btn btn-secondary" onclick="previewStatement()">プレビュー</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- PDF用隠し領域 -->
+<div id="pdfTemplate"><div class="meisai" id="meisaiContent"></div></div>
+
+<!-- プレビューモーダル -->
+<div class="modal-overlay" id="previewModal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-inner">
+    <div class="modal-close">
+      <button class="btn btn-secondary" onclick="document.getElementById('previewModal').style.display='none'" style="color:#fff;border-color:rgba(255,255,255,0.3);">✕ 閉じる</button>
+    </div>
+    <div id="previewContent" style="background:#fff;border-radius:8px;overflow:hidden;"></div>
+  </div>
+</div>
+
+<script>
+// =========================================================
+// State
+// =========================================================
+let appData = null;
+let currentInstructor = null;
+
+// =========================================================
+// Init
+// =========================================================
+(function init() {
+  const saved = localStorage.getItem('sol_gala_gasUrl');
+  if (saved) document.getElementById('gasUrl').value = saved;
+  const savedToken = localStorage.getItem('sol_gala_token');
+  if (savedToken) document.getElementById('adminToken').value = savedToken;
+
+  const now = new Date();
+  document.getElementById('targetMonth').value =
+    now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+})();
+
+function saveConfig() {
+  localStorage.setItem('sol_gala_gasUrl', document.getElementById('gasUrl').value);
+  localStorage.setItem('sol_gala_token', document.getElementById('adminToken').value);
+  const ind = document.getElementById('savedIndicator');
+  ind.classList.add('show');
+  setTimeout(() => ind.classList.remove('show'), 2000);
+}
+document.getElementById('gasUrl').addEventListener('change', saveConfig);
+document.getElementById('adminToken').addEventListener('change', saveConfig);
+
+// =========================================================
+// Fetch
+// =========================================================
+async function fetchData() {
+  const url   = document.getElementById('gasUrl').value.trim();
+  const token = document.getElementById('adminToken').value.trim();
+  const month = document.getElementById('targetMonth').value;
+  const st    = document.getElementById('fetchStatus');
+  const btn   = document.getElementById('fetchBtn');
+
+  if (!url)   { st.innerHTML = '<div class="status status-error">GAS Web App URLを入力してください</div>'; return; }
+  if (!token) { st.innerHTML = '<div class="status status-error">ADMIN TOKENを入力してください</div>'; return; }
+  if (!month) { st.innerHTML = '<div class="status status-error">対象月を選択してください</div>'; return; }
+
+  saveConfig();
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 取得中...';
+  st.innerHTML = '';
+
+  try {
+    const sep = url.includes('?') ? '&' : '?';
+    const res = await fetch(`${url}${sep}api=getGalaData&token=${encodeURIComponent(token)}&month=${month}`);
+    const data = await res.json();
+    if (data.status === 'error' || data.error) throw new Error(data.message || data.error);
+
+    appData = data;
+    st.innerHTML = `<div class="status status-success">✓ ${data.instructors.length}名の講師データを取得（${month}）</div>`;
+
+    const sel = document.getElementById('instructorSelect');
+    sel.innerHTML = '<option value="">選択してください</option>';
+    data.instructors.forEach(n => {
+      const o = document.createElement('option');
+      o.value = n; o.textContent = n; sel.appendChild(o);
+    });
+
+    show('instructorSection');
+    hide('summarySection'); hide('calcSection'); hide('statementSection');
+  } catch (err) {
+    st.innerHTML = `<div class="status status-error">エラー: ${err.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.innerHTML = 'データ取得';
+  }
+}
+
+// =========================================================
+// Instructor Change
+// =========================================================
+function onInstructorChange() {
+  const name = document.getElementById('instructorSelect').value;
+  if (!name || !appData || !appData.data[name]) {
+    hide('summarySection'); hide('calcSection'); hide('statementSection');
+    return;
+  }
+  currentInstructor = name;
+  const info = appData.data[name];
+  const s = info.summary;
+
+  // Summary cards
+  document.getElementById('summaryCards').innerHTML = [
+    card(s.totalLessons, '総レッスン数'),
+    card(s.totalAttendees, '総受講者数'),
+    card(s.under10Lessons, '10人以下'),
+    card(s.over11Lessons, '11人以上'),
+  ].join('');
+
+  // Lesson table
+  const tbody = document.querySelector('#lessonTable tbody');
+  tbody.innerHTML = info.lessons.map(l => `
+    <tr>
+      <td>${l.date}</td>
+      <td>${l.className || l.classId || '-'}</td>
+      <td>${l.attendeeCount}人</td>
+      <td>${l.hours}h</td>
+      <td><span class="badge ${l.tier === 'under10' ? 'badge-under10' : 'badge-over11'}">${l.tier === 'under10' ? '10人以下' : '11人以上'}</span></td>
+    </tr>`).join('');
+
+  document.getElementById('under10Count').textContent = s.under10Lessons;
+  document.getElementById('over11Count').textContent = s.over11Lessons;
+
+  // Auto-fill statement
+  document.getElementById('stmtName').value = name;
+  document.getElementById('stmtTransport').value = 0;
+  document.getElementById('stmtDeduction').value = 0;
+  document.getElementById('stmtDeductionLabel').value = '';
+  document.getElementById('stmtNote').value = '';
+
+  show('summarySection'); show('calcSection'); show('statementSection');
+  calculate();
+}
+
+function card(v, l) {
+  return `<div class="summary-card"><div class="value">${v}</div><div class="label">${l}</div></div>`;
+}
+
+// =========================================================
+// Calculation
+// =========================================================
+function calculate() {
+  if (!appData || !currentInstructor) return;
+  const s  = appData.data[currentInstructor].summary;
+  const p1 = int('priceUnder10');
+  const p2 = int('priceOver11');
+  const s1 = s.under10Lessons * p1;
+  const s2 = s.over11Lessons * p2;
+
+  setText('subtotalUnder10', yen(s1));
+  setText('subtotalOver11', yen(s2));
+  setText('totalAmount', yen(s1 + s2));
+  updateGrandTotal();
+}
+
+function updateGrandTotal() {
+  if (!appData || !currentInstructor) return;
+  const s  = appData.data[currentInstructor].summary;
+  const p1 = int('priceUnder10');
+  const p2 = int('priceOver11');
+  const pay = s.under10Lessons * p1 + s.over11Lessons * p2;
+  const transport = int('stmtTransport');
+  const deduction = int('stmtDeduction');
+  setText('stmtGrandTotal', yen(pay + transport - deduction));
+}
+
+// =========================================================
+// Build 明細 HTML
+// =========================================================
+function buildMeisai() {
+  const info  = appData.data[currentInstructor];
+  const s     = info.summary;
+  const month = document.getElementById('targetMonth').value;
+  const [year, mon] = month.split('-');
+  const monInt = parseInt(mon);
+  const lastDay = new Date(parseInt(year), monInt, 0).getDate();
+
+  const name    = val('stmtName') || currentInstructor;
+  const suffix  = val('stmtSuffix') || '殿';
+  const p1      = int('priceUnder10');
+  const p2      = int('priceOver11');
+  const sub1    = s.under10Lessons * p1;
+  const sub2    = s.over11Lessons * p2;
+  const payTotal = sub1 + sub2;
+  const transport = int('stmtTransport');
+  const deduction = int('stmtDeduction');
+  const dedLabel  = val('stmtDeductionLabel') || '控除';
+  const note      = val('stmtNote');
+  const grand     = payTotal + transport - deduction;
+
+  const today = new Date();
+  const issued = `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日`;
+
+  const lessonRows = info.lessons.map(l =>
+    `<tr>
+      <td>${l.date}</td>
+      <td>${l.className || l.classId || '-'}</td>
+      <td style="text-align:center;">${l.attendeeCount}人</td>
+      <td style="text-align:center;">${l.hours}h</td>
+      <td style="text-align:center;">${l.tier === 'under10' ? '10人以下' : '11人以上'}</td>
+    </tr>`
+  ).join('');
+
+  return `
+    <div class="meisai-header">
+      <h2>支 給 明 細 書</h2>
+      <div class="period">${year}年${monInt}月分</div>
+    </div>
+
+    <div class="meisai-addressee">
+      <div class="name-block">
+        <span class="name">${name}</span><span class="suffix">${suffix}</span>
+      </div>
+      <div class="company-block">
+        SoL Dance Community<br>
+        発行日: ${issued}
+        <span class="meisai-seal">四月朔日</span>
+      </div>
+    </div>
+
+    <!-- 基本情報 -->
+    <table>
+      <tr><th>対象期間</th><td>${year}年${monInt}月1日 〜 ${year}年${monInt}月${lastDay}日</td></tr>
+      <tr><th>労働日数</th><td>${s.totalLessons}日</td></tr>
+      <tr><th>労働時間</th><td>${s.totalHours}時間</td></tr>
+    </table>
+
+    <!-- 支給 -->
+    <table>
+      <tr class="meisai-section-label"><th colspan="2">支 給</th></tr>
+      ${sub1 > 0 ? `
+      <tr>
+        <th>レッスン料（10人以下）</th>
+        <td class="amount">¥${sub1.toLocaleString()}<div class="breakdown">単価 ¥${p1.toLocaleString()} × ${s.under10Lessons}回</div></td>
+      </tr>` : ''}
+      ${sub2 > 0 ? `
+      <tr>
+        <th>レッスン料（11人以上）</th>
+        <td class="amount">¥${sub2.toLocaleString()}<div class="breakdown">単価 ¥${p2.toLocaleString()} × ${s.over11Lessons}回</div></td>
+      </tr>` : ''}
+      <tr><th>交通費</th><td class="amount">¥${transport.toLocaleString()}</td></tr>
+    </table>
+
+    ${deduction > 0 ? `
+    <table>
+      <tr class="meisai-deduction-label"><th colspan="2">控 除</th></tr>
+      <tr><th>${dedLabel}</th><td class="amount">-¥${deduction.toLocaleString()}</td></tr>
+    </table>` : ''}
+
+    <!-- 合計 -->
+    <table>
+      <tr class="meisai-total-row">
+        <th>差引支給額</th>
+        <td class="amount">¥${grand.toLocaleString()}</td>
+      </tr>
+    </table>
+
+    ${note ? `<div style="margin:10px 0;padding:8px 12px;background:#f9f7f3;border-radius:4px;font-size:11px;color:#666;">備考: ${note}</div>` : ''}
+
+    <!-- レッスン内訳 -->
+    <div style="margin-top:18px;">
+      <div style="font-size:12px;font-weight:500;margin-bottom:5px;color:#444;">レッスン内訳</div>
+      <table class="meisai-lesson-table">
+        <thead><tr><th>日付</th><th>クラス</th><th>受講者数</th><th>時間</th><th>区分</th></tr></thead>
+        <tbody>${lessonRows}</tbody>
+      </table>
+    </div>
+
+    <div class="meisai-footer">
+      SoL Dance Community ― 支給明細書 ― ${year}年${monInt}月分
+    </div>
+  `;
+}
+
+// =========================================================
+// Preview
+// =========================================================
+function previewStatement() {
+  if (!appData || !currentInstructor) return;
+  document.getElementById('previewContent').innerHTML =
+    `<div class="meisai" style="padding:48px 50px;">${buildMeisai()}</div>`;
+  document.getElementById('previewModal').style.display = 'block';
+}
+
+// =========================================================
+// Generate PDF (html2pdf.js — full Japanese support)
+// =========================================================
+async function generatePDF() {
+  if (!appData || !currentInstructor) return;
+
+  const btn = document.getElementById('pdfBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 生成中...';
+
+  try {
+    const container = document.getElementById('meisaiContent');
+    container.innerHTML = buildMeisai();
+
+    const month = document.getElementById('targetMonth').value;
+    const name  = val('stmtName') || currentInstructor;
+
+    await html2pdf().set({
+      margin:      [10, 10, 10, 10],
+      filename:    `SoL_明細_${name}_${month}.pdf`,
+      image:       { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+      jsPDF:       { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak:   { mode: ['avoid-all', 'css', 'legacy'] },
+    }).from(container).save();
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '📄 明細PDFダウンロード';
+  }
+}
+
+// =========================================================
+// Utilities
+// =========================================================
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+function val(id) { return document.getElementById(id).value.trim(); }
+function int(id) { return parseInt(document.getElementById(id).value) || 0; }
+function yen(n) { return '¥' + n.toLocaleString(); }
+function setText(id, t) { document.getElementById(id).textContent = t; }
+</script>
+</body>
+</html>
